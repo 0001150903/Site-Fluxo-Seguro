@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Protótipo - Fluxo Seguro AI Gateway</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-1: #071029;
+            --bg-2: #071a2e;
+            --panel: rgba(255,255,255,0.04);
+            --glass: rgba(255,255,255,0.03);
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-blue: #3b82f6;
+            --accent-yellow: #f59e0b;
+            --muted: #9aa9bf;
+            --text: #e6eef8;
+            --glass-blur: 10px;
+        }
+
+        * { box-sizing: border-box; }
+        html,body { height: 100%; }
+        body {
+            margin: 0;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+            background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg-2) 100%);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .demo-controls {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            box-shadow: 0 6px 18px rgba(2,6,23,0.6);
+        }
+        .demo-controls .title { font-weight: 600; color: var(--text); }
+
+        .btn {
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            color: white;
+            background: linear-gradient(180deg, var(--accent-blue), #2563eb);
+            box-shadow: 0 6px 14px rgba(59,130,246,0.12);
+            transition: transform .15s ease, box-shadow .15s ease;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn.ghost { background: transparent; color: var(--muted); box-shadow: none; border: 1px solid rgba(255,255,255,0.04); }
+        .btn.danger { background: linear-gradient(180deg, #ef4444, #dc2626); box-shadow: 0 6px 14px rgba(239,68,68,0.12); }
+
+        .app {
+            display: flex;
+            gap: 22px;
+            padding: 26px;
+            align-items: stretch;
+            width: 100%;
+        }
+
+        .dashboard {
+            flex: 1.4;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: auto auto 1fr auto;
+            gap: 16px;
+            padding: 18px;
+            border-radius: 14px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+            border: 1px solid rgba(255,255,255,0.03);
+            box-shadow: 0 10px 30px rgba(2,6,23,0.5);
+        }
+
+        .hud {
+            flex: 1;
+            min-width: 320px;
+            border-radius: 14px;
+            overflow: hidden;
+            position: relative;
+            background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+            border: 1px solid rgba(255,255,255,0.03);
+            display: flex;
+            align-items: stretch;
+            box-shadow: 0 10px 30px rgba(2,6,23,0.5);
+            background-image: url('https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=60');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .panel {
+            background: var(--panel);
+            border-radius: 12px;
+            padding: 14px;
+            border: 1px solid rgba(255,255,255,0.03);
+            backdrop-filter: blur(var(--glass-blur));
+        }
+
+        .header-row { grid-column: span 2; display:flex; align-items:center; justify-content:space-between; gap:10px }
+        h2 { font-size: 1.05rem; margin: 0; letter-spacing: 0.6px }
+        .status { color: var(--accent-blue); font-weight: 700 }
+
+        .identity-panel { display:flex; justify-content:space-between; align-items:center; gap:12px }
+        .cert-info { font-size: 0.92rem; color: var(--muted) }
+        .cert-status { color: var(--accent-green); font-weight: 700 }
+
+        .map-container { width: 100%; height: 180px; border-radius:10px; position:relative; overflow:hidden; display:flex; align-items:stretch; }
+        .zone-free { flex:1; display:flex; align-items:flex-end; padding:10px; color:var(--accent-green); background:linear-gradient(180deg, rgba(34,197,94,0.06), rgba(34,197,94,0.02)); }
+        .zone-critical { flex:1; display:flex; align-items:flex-end; padding:10px; color:var(--accent-red); background:linear-gradient(180deg, rgba(239,68,68,0.06), rgba(239,68,68,0.02)); }
+        .user-dot { width:18px; height:18px; border-radius:50%; background:var(--accent-blue); position:absolute; top:50%; transform:translateY(-50%); box-shadow:0 6px 18px rgba(59,130,246,0.25); transition:left .9s cubic-bezier(.2,.9,.2,1); }
+
+        .abac-panel { display:flex; flex-direction:column }
+        .log-list { list-style:none; margin-top:10px; overflow:auto; max-height:220px; padding:6px }
+        .log-item { background: rgba(0,0,0,0.24); margin-bottom:8px; padding:10px 12px; border-radius:8px; font-size:0.9rem; color:var(--text); display:flex; justify-content:space-between; gap:10px }
+        .log-item .meta { color:var(--muted); font-size:0.78rem }
+        .log-item.denied { border-left:4px solid var(--accent-red) }
+        .log-item.warning { border-left:4px solid var(--accent-yellow) }
+        .log-item.allowed { border-left:4px solid var(--accent-green) }
+
+        .zt-panel { grid-column: span 2; display:flex; align-items:center; justify-content:space-around; padding:10px }
+        .zt-node { text-align:center; font-weight:700 }
+        .zt-connection { flex:1; height:3px; background:rgba(255,255,255,0.04); margin:0 14px; position:relative }
+        .zt-lock { position:absolute; top:-12px; left:50%; transform:translateX(-50%); background:var(--panel); padding:4px 8px; border-radius:8px }
+        .zt-text { position:absolute; width:100%; text-align:center; top:14px; font-size:0.8rem; color:var(--accent-green) }
+
+        .hud-overlay { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; padding:16px; background:linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0.45)); }
+        .hud-top { display:flex; justify-content:space-between; align-items:center; gap:10px }
+        .sensor-on { color:var(--accent-green) }
+        .sensor-off { color:var(--accent-red) }
+
+        .hud-center { text-align:center }
+        .hud-alert { display:inline-block; background: linear-gradient(180deg, rgba(239,68,68,0.9), rgba(239,68,68,0.8)); padding:14px 18px; border-radius:10px; box-shadow:0 8px 30px rgba(239,68,68,0.2); animation:blink 1.6s infinite }
+
+        .hud-bottom { background: rgba(0,0,0,0.35); padding:12px; border-radius:10px; display:flex; flex-direction:column }
+        .ai-loading { color:var(--accent-blue); font-weight:600 }
+        .ai-response { color:var(--accent-green); display:none; margin-top:6px }
+
+        .lock-screen { display:none; position:absolute; inset:0; z-index:60; background:linear-gradient(180deg, rgba(0,0,0,0.9), rgba(0,0,0,0.95)); color:var(--accent-red); align-items:center; justify-content:center; flex-direction:column; gap:8px }
+
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.45} }
+
+        /* Custom scrollbar */
+        .log-list::-webkit-scrollbar { width:10px }
+        .log-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.06); border-radius:8px }
+
+        @media (max-width: 900px) {
+            .app { flex-direction:column; padding:12px }
+            .hud { min-height: 340px }
+            .dashboard { order:2 }
+        }
+    </style>
+</head>
+<body>
+
+<div class="demo-controls">
+    <div class="title">🎮 Controles da Simulação:</div>
+    <button id="btnToggleWalk" class="btn" onclick="toggleWalk()">Parar Caminhada</button>
+    <button id="btnRemoveGlass" class="btn danger" onclick="toggleGlasses()">Simular Remoção do Óculos</button>
+    <button class="btn ghost" onclick="document.getElementById('abacLogs').scrollTo(0,0)">Ir para Topo</button>
+</div>
+
+<div class="app">
+    <div class="dashboard">
+        <div class="header-row">
+            <h2>🖥️ Gateway Admin Dashboard</h2>
+            <div class="status">Status: OPERANTE</div>
+        </div>
+
+        <div class="panel identity-panel">
+            <div class="cert-info">
+                <div><strong>Dispositivo:</strong> SmartGlass-PTR-09</div>
+                <div style="margin-top:6px"><strong>Certificado mTLS:</strong> <span class="cert-status" id="certStatus">0x8F9B... [VALIDADO]</span></div>
+            </div>
+            <div class="cert-info" style="text-align:right">
+                <div><strong>Operador:</strong> João Silva (ID_459)</div>
+                <div style="margin-top:6px"><strong>Autenticação:</strong> <span class="cert-status" id="authStatus">🟢 Biometria Ativa</span></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3 style="margin:0 0 8px 0">📍 Geofencing Dinâmico</h3>
+            <div class="map-container">
+                <div class="zone-free">Zona Livre</div>
+                <div class="zone-critical">Sala de Controle (Crítica)</div>
+                <div class="user-dot" id="userDot"></div>
+            </div>
+        </div>
+
+        <div class="panel abac-panel">
+            <h3 style="margin:0 0 8px 0">⚖️ Logs do Gateway (ABAC)</h3>
+            <ul class="log-list" id="abacLogs"></ul>
+        </div>
+
+        <div class="panel zt-panel">
+            <div class="zt-node"><div class="zt-icon">👓</div>Smart Glass</div>
+            <div class="zt-connection">
+                <div class="zt-lock" id="lock1">🔒</div>
+                <div class="zt-text" id="ztText1">Certificado Validado...</div>
+            </div>
+            <div class="zt-node"><div class="zt-icon">🛡️</div>Gateway</div>
+            <div class="zt-connection">
+                <div class="zt-lock" id="lock2">🔒</div>
+                <div class="zt-text" id="ztText2">Contexto aprovado...</div>
+            </div>
+            <div class="zt-node"><div class="zt-icon">🧠</div>IA Petrobras</div>
+        </div>
+    </div>
+
+    <div class="hud">
+        <div class="lock-screen" id="lockScreen">
+            <h1 style="margin:0; font-size:2rem">🔒 SESSÃO ENCERRADA</h1>
+            <div>Perda de contato biométrico/proximidade.</div>
+            <div style="font-size:0.85rem; color:var(--muted)">Requer nova autenticação de retina para desbloqueio.</div>
+        </div>
+
+        <div class="hud-overlay" id="hudOverlay">
+            <div class="hud-top">
+                <div id="hudLocation">📍 Manutenção (Zona Livre)</div>
+                <div style="display:flex; gap:10px; align-items:center">
+                    <div id="hudCam">📷 <span class="sensor-on">ON</span></div>
+                    <div id="hudMic">🎙️ <span class="sensor-on">ON</span></div>
+                </div>
+                <div style="color:var(--muted)">🆔 Cert: Válido &nbsp;|&nbsp; 👁️ Bio: OK</div>
+            </div>
+
+            <div class="hud-center" id="hudAlertArea" style="display:none">
+                <div class="hud-alert">
+                    <h2 style="margin:0 0 6px 0">⚠️ ZONA CRÍTICA DETECTADA</h2>
+                    <div>Desativando câmera e microfone.</div>
+                </div>
+            </div>
+
+            <div class="hud-bottom">
+                <div class="ai-loading" id="aiLoading">⚙️ Gateway: Validando Contexto...</div>
+                <div class="ai-response" id="aiResponse">🤖 IA: A válvula principal deve ser girada 45º.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Estado
+    let isWalking = true;
+    let isWearing = true;
+    let isCriticalZone = false;
+    let dotPosition = 10;
+    let direction = 1;
+
+    // DOM
+    const userDot = document.getElementById('userDot');
+    const abacLogs = document.getElementById('abacLogs');
+    const lockScreen = document.getElementById('lockScreen');
+    const authStatus = document.getElementById('authStatus');
+    const btnRemoveGlass = document.getElementById('btnRemoveGlass');
+    const btnToggleWalk = document.getElementById('btnToggleWalk');
+    const hudLocation = document.getElementById('hudLocation');
+    const hudCam = document.getElementById('hudCam');
+    const hudMic = document.getElementById('hudMic');
+    const hudAlertArea = document.getElementById('hudAlertArea');
+    const aiLoading = document.getElementById('aiLoading');
+    const aiResponse = document.getElementById('aiResponse');
+
+    function timestamp() {
+        const d = new Date();
+        return d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+    }
+
+    function addLog(status, user, req, reason) {
+        const li = document.createElement('li');
+        const time = timestamp();
+        li.className = `log-item ${status}`;
+        li.innerHTML = `
+            <div style="flex:1">
+                <div><strong>${req}</strong></div>
+                <div style="margin-top:6px">${reason}</div>
+            </div>
+            <div style="text-align:right">
+                <div class="meta">${user}</div>
+                <div class="meta">${time}</div>
+            </div>
+        `;
+        abacLogs.prepend(li);
+    }
+
+    function toggleWalk() {
+        isWalking = !isWalking;
+        btnToggleWalk.innerText = isWalking ? 'Parar Caminhada' : 'Retomar Caminhada';
+    }
+
+    function toggleGlasses() {
+        isWearing = !isWearing;
+        if (!isWearing) {
+            btnRemoveGlass.innerText = 'Colocar Óculos Novamente';
+            btnRemoveGlass.classList.remove('danger');
+            btnRemoveGlass.classList.add('btn');
+            lockScreen.style.display = 'flex';
+            authStatus.innerHTML = '🔴 Contato Perdido';
+            authStatus.style.color = 'var(--accent-red)';
+            isWalking = false;
+            addLog('denied', 'Técnico João_ID_459', 'Sessão de IA', 'BLOQUEIO: Perda de Autenticação Contínua (Óculos removido).');
+            document.getElementById('ztText1').innerText = '❌ Conexão Interrompida';
+            document.getElementById('lock1').innerText = '🔓';
+        } else {
+            btnRemoveGlass.innerText = 'Simular Remoção do Óculos';
+            btnRemoveGlass.classList.add('danger');
+            lockScreen.style.display = 'none';
+            authStatus.innerHTML = '🟢 Biometria Ativa';
+            authStatus.style.color = 'var(--accent-green)';
+            isWalking = true;
+            addLog('allowed', 'Técnico João_ID_459', 'Retomada de Sessão', 'Liberado: Certificado + Biometria validados.');
+            document.getElementById('ztText1').innerText = 'Certificado Validado...';
+            document.getElementById('lock1').innerText = '🔒';
+        }
+    }
+
+    // Movimento
+    setInterval(() => {
+        if (!isWalking || !isWearing) return;
+        dotPosition += 5 * direction;
+        userDot.style.left = dotPosition + '%';
+        if (dotPosition >= 85) direction = -1;
+        if (dotPosition <= 10) direction = 1;
+
+        if (dotPosition > 50 && !isCriticalZone) {
+            isCriticalZone = true;
+            hudLocation.innerHTML = '📍 Sala de Controle (Crítica)';
+            hudCam.innerHTML = '📷 <span class="sensor-off">OFF</span>';
+            hudMic.innerHTML = '🎙️ <span class="sensor-off">OFF</span>';
+            hudAlertArea.style.display = 'block';
+            aiLoading.innerText = '⚙️ Gateway: Bloqueio de sensores por Geofencing.';
+            aiResponse.style.display = 'none';
+            addLog('warning', 'Sistema', 'Geofencing', 'Regra ativada: Sensores desativados na Sala de Controle.');
+        } else if (dotPosition <= 50 && isCriticalZone) {
+            isCriticalZone = false;
+            hudLocation.innerHTML = '📍 Manutenção (Zona Livre)';
+            hudCam.innerHTML = '📷 <span class="sensor-on">ON</span>';
+            hudMic.innerHTML = '🎙️ <span class="sensor-on">ON</span>';
+            hudAlertArea.style.display = 'none';
+            aiLoading.innerText = '⚙️ Gateway: Validando Contexto (ABAC)... OK';
+            setTimeout(() => { if(isWearing && !isCriticalZone) aiResponse.style.display = 'block'; }, 900);
+            addLog('allowed', 'Técnico João_ID_459', 'Consultar IA', 'Liberado pelo ABAC (Local/Horário OK).');
+        }
+    }, 900);
+
+    // Log inicial
+    addLog('allowed', 'Técnico João_ID_459', 'Login via Retina', 'Certificado validado com sucesso.');
+    // posiciona inicialmente
+    userDot.style.left = dotPosition + '%';
+</script>
+</body>
+</html>
